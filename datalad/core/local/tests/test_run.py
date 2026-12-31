@@ -520,6 +520,27 @@ def test_format_command_strip_leading_dashes(path=None):
     eq_(format_command(ds, "--"), "--")
 
 
+@pytest.mark.ai_generated
+@with_tempfile(mkdir=True)
+def test_format_command_warns_on_partial_output(path=None):
+    ds = Dataset(path).create(annex=False)
+    parent = ds.pathobj / "foo" / "bar"
+    parent.mkdir(parents=True)
+    (parent / "existing.txt").touch()
+
+    with swallow_logs(new_level=logging.WARNING) as logs:
+        command = format_command(ds, "{outputs}", outputs=["foo/*a*/missing.txt"], pwd=path)
+        assert_in(op.join("foo", "bar"), command)
+        assert_in("Output glob matched only part of a path", logs.out)
+        assert_in(op.join("foo", "bar"), logs.out)
+
+    with swallow_logs(new_level=logging.WARNING) as logs:
+        format_command(ds, "{inputs} {outputs}",
+                       inputs=["foo/*a*/missing.txt"],
+                       outputs=["foo/*a*/existing.txt", "foo/bar/*.csv"], pwd=path)
+        assert_not_in("Output glob matched only part of a path", logs.out)
+
+
 @with_tempfile(mkdir=True)
 def test_run_cmdline_disambiguation(path=None):
     Dataset(path).create()

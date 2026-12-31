@@ -698,6 +698,12 @@ def format_command(dset, command, **kwds):
         if not isinstance(io_val, GlobbedPaths):
             io_val = GlobbedPaths(io_val, pwd=kwds.get("pwd"))
         kwds[name] = list(map(quote_cmdlinearg, io_val.expand(dot=False)))
+        if name == "outputs" and (partial := io_val.partial_hits):
+            lgr.warning(
+                "Output glob matched only part of a path. Partial matches: %s. "
+                "Specify complete paths for outputs that do not exist yet.",
+                ", ".join(partial),
+            )
     return sfmt.format(command, **kwds)
 
 
